@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Joystick Simulator | Classic 1980s joysticks in your browser</title>
+<meta name="description" content="Wiggle, click and fire classic 1980s joysticks: Atari CX40, Competition Pro, Quickshot and Zipstick. Mouse, touch, keyboard and gamepad supported.">
+<link rel="canonical" href="https://joystick.malgordon.com/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Joystick Simulator">
+<meta property="og:description" content="Wiggle, click and fire classic 1980s joysticks in your browser.">
+<meta property="og:url" content="https://joystick.malgordon.com/">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#14110f">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%2314110f'/><rect x='14' y='6' width='4' height='14' fill='%23ddd'/><circle cx='16' cy='6' r='5' fill='%23e63b2e'/><rect x='5' y='20' width='22' height='7' rx='2' fill='%23444'/></svg>">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Joystick Simulator","url":"https://joystick.malgordon.com/","applicationCategory":"GameApplication","operatingSystem":"Any","description":"Simulate classic 1980s joystick designs in the browser."}</script>
+<style>
+:root{--bg:#14110f;--panel:#201b17;--ink:#f1e8d8;--dim:#9a8f80;--acc:#e63b2e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif;display:flex;flex-direction:column;min-height:100vh}
+header,main,footer{width:100%;max-width:880px;margin:0 auto;padding:16px}
+h1{margin:0;font-size:1.6rem;letter-spacing:.04em}
+header p{margin:4px 0 0;color:var(--dim)}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+nav button{background:var(--panel);color:var(--ink);border:2px solid #3a322b;border-radius:8px;padding:8px 14px;font:inherit;cursor:pointer}
+nav button[aria-pressed=true]{border-color:var(--acc);color:#fff}
+.stage{display:grid;grid-template-columns:1fr 240px;gap:16px}
+@media(max-width:700px){.stage{grid-template-columns:1fr}}
+.pad{background:var(--panel);border-radius:14px;padding:8px;touch-action:none}
+svg{width:100%;height:auto;display:block;user-select:none;-webkit-user-select:none}
+.info{background:var(--panel);border-radius:14px;padding:16px}
+.info h2{margin:0 0 4px;font-size:1.1rem}
+.info p{margin:0 0 12px;color:var(--dim);font-size:.9rem}
+.dir{font-size:2.2rem;font-weight:700;text-align:center;letter-spacing:.1em;margin:8px 0;font-variant-numeric:tabular-nums}
+.led{display:flex;gap:6px;justify-content:center;margin-bottom:8px}
+.led i{width:14px;height:14px;border-radius:50%;background:#3a322b}
+.led i.on{background:var(--acc);box-shadow:0 0 8px var(--acc)}
+.hint{font-size:.85rem;color:var(--dim)}
+footer{color:var(--dim);font-size:.85rem;margin-top:auto}
+footer a{color:var(--ink)}
+</style>
+</head>
+<body>
+<header>
+<h1>JOYSTICK SIMULATOR</h1>
+<p>Classic 1980s joystick designs. Drag the stick, hit fire.</p>
+</header>
+<main>
+<nav id="models" aria-label="Joystick model"></nav>
+<div class="stage">
+<div class="pad"><svg id="svg" viewBox="0 0 400 400" role="img" aria-label="Joystick"></svg></div>
+<aside class="info">
+<h2 id="mname"></h2>
+<p id="mdesc"></p>
+<div class="dir" id="dir">&middot;</div>
+<div class="led" id="led"></div>
+<div class="hint">Drag the stick (mouse or touch). Keys: arrows or WASD, Space/Z = fire, X = fire 2. Gamepads work too.</div>
+</aside>
+</div>
+</main>
+<footer>
+<a href="https://30products30days.com/">Part of 30 Products 30 Days</a>
+</footer>
+<script>
+(()=>{
+const MODELS=[
+ {id:'cx40',name:'Atari CX40',year:1977,desc:'Wood-veneer icon. One red button, four microswitch-style contacts with a loose, sloppy throw.',base:'#2a2623',trim:'#7a4a24',stick:'#111',knob:'#161616',btn:'#d23a2c',buttons:1,gate:'8',tilt:34,wood:true},
+ {id:'cpro',name:'Competition Pro',year:1983,desc:'Clear-bodied, crisp clicky microswitches, two fire buttons. Tournament favourite.',base:'#1b1b1b',trim:'#c9c9c9',stick:'#d9d9d9',knob:'#e8e8e8',btn:'#e63b2e',buttons:2,gate:'8',tilt:22},
+ {id:'quick',name:'Quickshot II',year:1982,desc:'Pistol-grip handle with a trigger and top fire button, suction cups underneath.',base:'#222',trim:'#2d6cdf',stick:'#1a1a1a',knob:'#2d6cdf',btn:'#f2c230',buttons:2,gate:'8',tilt:30},
+ {id:'zip',name:'Zipstick',year:1985,desc:'Short throw, light touch, very fast. Analog-feeling micro-travel for twitch shooters.',base:'#2b2b33',trim:'#8a5bd6',stick:'#bbb',knob:'#8a5bd6',btn:'#6be0a1',buttons:2,gate:'free',tilt:16}
+];
+const svg=document.getElementById('svg'),NS='http://www.w3.org/2000/svg';
+let m=MODELS[0],x=0,y=0,fire=[false,false],drag=false,keys={};
+const el=(t,a,p=svg)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p.appendChild(e);return e};
+let stickG,shaft,knob,btns=[];
+function build(){
+ svg.innerHTML='';
+ el('rect',{x:20,y:60,width:360,height:320,rx:28,fill:m.base,stroke:m.trim,'stroke-width':m.wood?14:5});
+ if(m.wood)el('rect',{x:34,y:74,width:332,height:292,rx:20,fill:'none',stroke:'#00000055','stroke-width':2});
+ el('circle',{cx:200,cy:210,r:62,fill:'#000',opacity:.45});
+ el('circle',{cx:200,cy:210,r:48,fill:'#000',opacity:.6});
+ const bx=m.buttons===1?[330]:[320,350];
+ btns=[];
+ const pos=m.buttons===1?[[320,140]]:[[330,120],[330,200]];
+ pos.forEach((p,i)=>{
+  el('circle',{cx:p[0],cy:p[1],r:26,fill:'#000',opacity:.5});
+  const b=el('circle',{cx:p[0],cy:p[1],r:21,fill:m.btn,stroke:'#0006','stroke-width':3,style:'cursor:pointer'});
+  b.addEventListener('pointerdown',e=>{e.preventDefault();setFire(i,true)});
+  ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>setFire(i,false)));
+  btns.push(b)});
+ stickG=el('g',{});
+ shaft=el('line',{x1:200,y1:210,x2:200,y2:210,stroke:m.stick,'stroke-width':14,'stroke-linecap':'round'},stickG);
+ knob=el('circle',{cx:200,cy:210,r:30,fill:m.knob,stroke:'#0008','stroke-width':3,style:'cursor:grab'},stickG);
+ const shine=el('circle',{cx:192,cy:202,r:8,fill:'#fff',opacity:.18},stickG);
+ knob.shine=shine;
+ draw();
+}
+const dz=.25;
+function setFire(i,v){fire[i]=v;draw()}
+function norm(){
+ let a=x,b=y;const d=Math.hypot(a,b);
+ if(d>1){a/=d;b/=d}
+ if(m.gate==='8'){
+  if(d<dz)return[0,0];
+  const ang=Math.round(Math.atan2(b,a)/(Math.PI/4))*Math.PI/4;
+  a=Math.cos(ang);b=Math.sin(ang);
+ }
+ return[a,b];
+}
+function draw(){
+ const[a,b]=norm();
+ const r=m.tilt*(m.gate==='free'?1:1.7);
+ const tx=200+a*r*2,ty=210+b*r*2;
+ shaft.setAttribute('x2',tx);shaft.setAttribute('y2',ty);
+ const s=1+(-b*.06);
+ knob.setAttribute('cx',tx);knob.setAttribute('cy',ty);knob.setAttribute('r',30*s);
+ knob.shine.setAttribute('cx',tx-8);knob.shine.setAttribute('cy',ty-8);
+ btns.forEach((e,i)=>e.setAttribute('opacity',fire[i]?1:.8));
+ btns.forEach((e,i)=>e.setAttribute('transform',fire[i]?'translate(1.5 2)':''));
+ const dr=Math.hypot(a,b)<dz?'':(b<-.3?'N':b>.3?'S':'')+(a<-.3?'W':a>.3?'E':'');
+ document.getElementById('dir').textContent=dr||'·';
+ document.querySelectorAll('#led i').forEach((e,i)=>e.classList.toggle('on',fire[i]));
+}
+function pt(e){const r=svg.getBoundingClientRect(),s=400/r.width;return[(e.clientX-r.left)*s-200,(e.clientY-r.top)*s-210]}
+function move(e){const[px,py]=pt(e),R=m.tilt*2.2;x=Math.max(-1,Math.min(1,px/R));y=Math.max(-1,Math.min(1,py/R));const d=Math.hypot(x,y);if(d>1){x/=d;y/=d}draw()}
+svg.addEventListener('pointerdown',e=>{if(e.target===knob||e.target===shaft){drag=true;svg.setPointerCapture(e.pointerId);move(e)}});
+svg.addEventListener('pointermove',e=>{if(drag)move(e)});
+const rel=()=>{drag=false;x=y=0;draw()};
+svg.addEventListener('pointerup',rel);svg.addEventListener('pointercancel',rel);
+function kbd(){
+ let a=0,b=0;
+ if(keys.ArrowLeft||keys.a)a-=1;if(keys.ArrowRight||keys.d)a+=1;
+ if(keys.ArrowUp||keys.w)b-=1;if(keys.ArrowDown||keys.s)b+=1;
+ if(!drag){x=a;y=b}
+ fire[0]=!!(keys[' ']||keys.z)||fire[0]&&padFire[0];fire[1]=!!keys.x||fire[1]&&padFire[1];
+}
+let padFire=[false,false];
+addEventListener('keydown',e=>{const k=e.key.length>1?e.key:e.key.toLowerCase();if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' '].includes(k))e.preventDefault();keys[k]=true;kbd();draw()});
+addEventListener('keyup',e=>{const k=e.key.length>1?e.key:e.key.toLowerCase();keys[k]=false;kbd();draw()});
+function poll(){
+ const gp=(navigator.getGamepads?navigator.getGamepads():[])[0];
+ if(gp&&!drag&&!Object.values(keys).some(Boolean)){
+  x=Math.abs(gp.axes[0])>.15?gp.axes[0]:0;y=Math.abs(gp.axes[1])>.15?gp.axes[1]:0;
+  padFire=[!!gp.buttons[0]?.pressed,!!gp.buttons[1]?.pressed];
+  fire=[...padFire];draw();
+ }
+ requestAnimationFrame(poll);
+}
+const nav=document.getElementById('models');
+MODELS.forEach(mm=>{const b=document.createElement('button');b.textContent=mm.name;b.dataset.id=mm.id;b.onclick=()=>select(mm);nav.appendChild(b)});
+function select(mm){
+ m=mm;x=y=0;fire=[false,false];
+ document.querySelectorAll('#models button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===m.id));
+ document.getElementById('mname').textContent=m.name+' ('+m.year+')';
+ document.getElementById('mdesc').textContent=m.desc;
+ document.getElementById('led').innerHTML=Array.from({length:m.buttons},()=>'<i></i>').join('');
+ build();
+}
+select(MODELS[0]);poll();
+})();
+</script>
+</body>
+</html>
