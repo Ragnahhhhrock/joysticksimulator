@@ -2,6 +2,6 @@
 
 Simulate classic 1980s joystick designs in the browser. Live at https://joystick.malgordon.com
 
-Single-file static site (`index.html`). Models: Atari CX40, Competition Pro, Quickshot II, Zipstick. Supports mouse/touch drag, keyboard and Gamepad API.
+Single-file static site (`public/index.html`, Three.js from CDN). Five 3D models: Atari CX40, Competition Pro 5000, Wico Command Control, QuickShot II (with autofire), Konix Speedking. Mouse/touch drag, keyboard, port monitor and test screen.
 
 Part of [30 Products 30 Days](https://30products30days.com/).
