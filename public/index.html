@@ -28,7 +28,7 @@
   color-scheme:dark;
 }
 *{box-sizing:border-box}
-html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font-family:var(--disp);overflow:hidden}
+html,body{height:100%;height:100dvh;margin:0;background:var(--bg);color:var(--ink);font-family:var(--disp);overflow:hidden}
 button{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--amber);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -38,6 +38,7 @@ button{font:inherit;color:inherit}
 <div id="app">
 <style>
 #app{position:relative;height:100%;overflow:hidden}
+@supports (height:100dvh){#app{height:100dvh}}
 #stage{position:absolute;inset:0}
 #stage canvas{display:block;width:100%;height:100%}
 .brand{position:absolute;left:12px;top:12px;pointer-events:none}
@@ -265,9 +266,15 @@ function goView(name,instant){
 function resetView(){goView('desk',true)}
 function resize(){
   const w=host.clientWidth,h=host.clientHeight;
+  if(!w||!h)return;
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
   renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
 }
 addEventListener('resize',resize);
+addEventListener('orientationchange',()=>setTimeout(resize,250));
+/* mobile browsers resize the stage when toolbars collapse without always firing window resize, which stretched the canvas */
+if(window.ResizeObserver)new ResizeObserver(resize).observe(host);
+if(window.visualViewport)visualViewport.addEventListener('resize',resize);
 
 /* ---------- materials & helpers ---------- */
 const std=(c,r=.45,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
