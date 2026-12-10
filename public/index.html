@@ -563,7 +563,7 @@ function select(i){
 }
 function updateAutoUI(){
   const b=$('#autoBtn');b.classList.toggle('on',autoOn);
-  $('#autoSt').textContent=autoOn?'ON · 10/s':'OFF';
+  $('#autoSt').textContent=autoOn?'ON · 4/s':'OFF';
 }
 let toastT=0;
 function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),1700)}
@@ -1192,7 +1192,7 @@ function frame(){
     if(fireIn!==prevFireIn){click(cur.snd.btn,cur.snd.g*(fireIn?1.1:.6),.05,1.2);prevFireIn=fireIn}
     /* autofire */
     let f;
-    if(cur.auto&&autoOn&&fireIn){f=((afT+1e-6)%.1)<.05;afT+=dt}else{afT=0;f=fireIn}
+    if(cur.auto&&autoOn){f=((afT+1e-6)%.25)<.125;afT+=dt}else{afT=0;f=fireIn}   /* autofire pulses on its own, ~4 shots/s: about half a fast human */
     out.f=f?1:0;
     if(out.f&&!prevOutF){shots++;if(cur.auto&&autoOn)click(5200,.07,.02,3)}
     if(cur.auto){
