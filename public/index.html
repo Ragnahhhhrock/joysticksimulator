@@ -252,7 +252,7 @@ controls.addEventListener('start',()=>{controls.autoRotate=false;fly=null});
 /* three named views: the whole desk, close on the joystick, close on the TV. Views glide unless instant. */
 const VIEWS={
   desk(a){const R=a<.8?205:a<1.3?178:165,t=new THREE.Vector3(0,18,-26);return{t,p:t.clone().add(new THREE.Vector3(0,.5,.86).multiplyScalar(R))}},
-  stick(a){const d=a<.8?66:a<1.3?50:42;return{t:new THREE.Vector3(0,4,-2),p:new THREE.Vector3(0,d*.64,d*.78-6)}},
+  stick(a){const d=a<.8?72:a<1.3?55:46;return{t:new THREE.Vector3(0,6.5,-2),p:new THREE.Vector3(0,d*.64,d*.78-6)}},
   tv(a){const R=a<.8?140:a<1.3?95:74,t=new THREE.Vector3(-1,18,TV_Z);return{t,p:t.clone().add(new THREE.Vector3(.05,.2,.98).multiplyScalar(R))}}
 };
 if(MOBILE)VIEWS.desk=VIEWS.stick;
@@ -366,85 +366,174 @@ function proxyBox(w,h,d,x,y,z){
 }
 function newCfg(){return{root:new THREE.Group(),buttons:[],auto:null}}
 
-/* ---------- joystick models (simplified, stylised) ---------- */
+/* ---------- joystick models: each is built from reference photos of the real thing ---------- */
+const mGloss=std(0x0d0d10,.2,.1), mWicoRed=std(0xd4251b,.4,.05), mCapRed=std(0xd2371b,.3), mWhite=std(0xf0eee6,.4);
+function speckTex(tone,rep){
+  const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');
+  g.fillStyle=`rgb(${tone},${tone},${tone+2})`;g.fillRect(0,0,256,256);
+  const id=g.getImageData(0,0,256,256),d=id.data;
+  for(let i=0;i<d.length;i+=4){const n=(Math.random()-.5)*34;d[i]+=n;d[i+1]+=n;d[i+2]+=n}
+  g.putImageData(id,0,0);
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep,rep);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;
+}
+function speckMat(tone=30,rep=.3,rough=.72){
+  const t=speckTex(tone,rep);return new THREE.MeshStandardMaterial({map:t,bumpMap:t,bumpScale:.9,roughness:rough,metalness:.02});
+}
+function dotTex(){
+  const c=document.createElement('canvas');c.width=128;c.height=512;const g=c.getContext('2d');
+  g.fillStyle='#0a0a0c';g.fillRect(0,0,128,512);
+  g.fillStyle='#303238';
+  for(let y=0;y<16;y++)for(let x=0;x<4;x++){g.beginPath();g.arc(16+x*32+(y%2?16:0),16+y*32,7,0,7);g.fill()}
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t;
+}
+function ringTex(){
+  const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d');
+  g.fillStyle='#0b0b0d';g.beginPath();g.arc(256,256,256,0,7);g.fill();
+  g.strokeStyle='#d8761e';g.lineWidth=17;g.setLineDash([25,16.5]);
+  g.beginPath();g.arc(256,256,228,0,Math.PI*2);g.stroke();
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t;
+}
+function rrect(w,d,r){
+  const s=new THREE.Shape(),x=-w/2,y=-d/2;
+  s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.absarc(x+w-r,y+r,r,-Math.PI/2,0);s.lineTo(x+w,y+d-r);
+  s.absarc(x+w-r,y+d-r,r,0,Math.PI/2);s.lineTo(x+r,y+d);s.absarc(x+r,y+d-r,r,Math.PI/2,Math.PI);
+  s.lineTo(x,y+r);s.absarc(x+r,y+r,r,Math.PI,Math.PI*1.5);return s;
+}
+function roundPoly(P,r){
+  const s=new THREE.Shape(),n=P.length;
+  for(let i=0;i<n;i++){
+    const p0=P[(i+n-1)%n],p1=P[i],p2=P[(i+1)%n];
+    const a=new THREE.Vector2(p0[0]-p1[0],p0[1]-p1[1]),b=new THREE.Vector2(p2[0]-p1[0],p2[1]-p1[1]);
+    const rr=Math.min(r,a.length()/2,b.length()/2);a.setLength(rr);b.setLength(rr);
+    if(i===0)s.moveTo(p1[0]+a.x,p1[1]+a.y);else s.lineTo(p1[0]+a.x,p1[1]+a.y);
+    s.quadraticCurveTo(p1[0],p1[1],p1[0]+b.x,p1[1]+b.y);
+  }
+  s.closePath();return s;
+}
+/* a shape (x,z outline) extruded up h with a bevel; sits on y..y+h */
+function slabShape(sh,h,bt,m,x=0,y=0,z=0,seg=4){
+  const g=new THREE.ExtrudeGeometry(sh,{depth:Math.max(.01,h-2*bt),bevelEnabled:true,bevelThickness:bt,bevelSize:bt,bevelOffset:-bt,bevelSegments:seg,curveSegments:10});
+  g.rotateX(Math.PI/2);g.translate(0,h-bt,0);
+  const o=new THREE.Mesh(g,m);o.position.set(x,y,z);return o;
+}
+function slab(w,d,h,r,bt,m,x=0,y=0,z=0,seg=4){return slabShape(rrect(w,d,Math.max(.1,r)),h,bt,m,x,y,z,seg)}
+/* shell: an outline scaled toward a centre point along a (radius,height) profile, like a lathe that follows any outline */
+function blobShell(outline,c,prof,hs,uv,m){
+  const N=outline.length,M=prof.length,pos=[],uvs=[],idx=[];
+  for(let j=0;j<M;j++)for(let i=0;i<N;i++){
+    const o=outline[i],r=prof[j][0],x=c[0]+(o[0]-c[0])*r,z=c[1]+(o[1]-c[1])*r;
+    pos.push(x,prof[j][1]*hs(x,z),z);uvs.push(...uv(x,z));
+  }
+  for(let j=0;j<M-1;j++)for(let i=0;i<N;i++){
+    const a=j*N+i,b=j*N+(i+1)%N,cc=(j+1)*N+i,d=(j+1)*N+(i+1)%N;idx.push(a,cc,b,b,cc,d);
+  }
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
+  g.setIndex(idx);g.computeVertexNormals();
+  if(g.attributes.normal.getY((M-1)*N)<0){for(let k=0;k<idx.length;k+=3){const t=idx[k+1];idx[k+1]=idx[k+2];idx[k+2]=t}g.setIndex(idx);g.computeVertexNormals()}
+  return new THREE.Mesh(g,m);
+}
+function rotY(o,a){o.rotation.y=a;return o}
+function rotZ(o,a){o.rotation.z=a;return o}
+
+/* Atari CX40: squarish textured base with a lid lip, black ring printed with orange dashes, stepped ribbed rubber boot, long slim faceted stick, one red button on a raised tab at the back left. */
 function buildCX40(){
-  const c=newCfg(),R=c.root,top=3.35;
-  R.add(rb(13,3.2,16.5,.9,mBlack,0,1.6,0));
-  R.add(rb(12.2,.45,15.7,.25,mDark,0,3.15,0));
-  const lb=label('CX40',5,1.5,'#b9b8b0');lb.position.set(0,top+.02,6.3);R.add(lb);
-  const px=.8,pz=1.2;
-  R.add(cyl(.9,2.7,1.6,mRubber,px,top+.7,pz));
-  R.add(cyl(1.85,1.95,.4,mDark,-4.2,top+.05,-5.2));
-  const b=new THREE.Group();b.add(cyl(1.5,1.5,.95,mRed));
-  mkBtn(c,R,b,new THREE.Vector3(-4.2,top+.4,-5.2),new THREE.Vector3(0,-1,0),.4);
-  const s=new THREE.Group();s.position.set(px,top,pz);
-  s.add(cyl(.5,.5,8,mBlack,0,4));
-  s.add(cyl(1.35,.95,5.6,mBlack,0,6.2));
-  s.add(ball(1.35,mBlack,0,9,0,.5));
-  for(const y of [4.6,5.6,6.6,7.6]){const r=cyl(1.2+(y-4.6)*.045,1.2+(y-4.6)*.045,.12,mDark,0,y);s.add(r)}
+  const c=newCfg(),R=c.root,W=13.4,top=4.1;
+  const mTop=speckMat(32,.28,.78),mSkirt=std(0x121215,.6,.03);
+  R.add(slab(W-.8,W-.8,2.7,1.4,.3,mSkirt,0,0,0));
+  R.add(slab(W,W,1.55,1.6,.45,mTop,0,2.55,0));
+  const sx=0,sz=.7;
+  R.add(cyl(4.6,4.75,.36,mBlack,sx,top+.18,sz,64));
+  const dash=new THREE.Mesh(new THREE.CircleGeometry(4.45,72),new THREE.MeshStandardMaterial({map:ringTex(),roughness:.55}));
+  dash.rotation.x=-Math.PI/2;dash.position.set(sx,top+.372,sz);dash.userData.noShadow=true;R.add(dash);
+  const bp=[[3.55,0],[3.55,.2]];
+  for(let i=0;i<4;i++){const r=3.55-i*.62,y=.2+i*.5;bp.push([r,y+.08],[r-.1,y+.3],[r-.42,y+.46],[r-.6,y+.5])}
+  bp.push([1.0,2.3],[.001,2.3]);
+  const boot=lathe(bp,mRubber);boot.position.set(sx,top+.37,sz);R.add(boot);
+  /* raised tab joining the ring to the fire button, back left */
+  const bx=-4.15,bz=-4.65,ang=Math.atan2(sx-bx,sz-bz);
+  R.add(cyl(1.95,2.05,.36,mBlack,bx,top+.18,bz,48));
+  const br=rb(2.7,.36,3.6,.9,mBlack,(bx+sx)/2*.55+bx*.45,top+.18,(bz+sz)/2*.55+bz*.45);br.rotation.y=ang;R.add(br);
+  const bt=new THREE.Group();bt.add(cyl(1.25,1.3,.62,mRed,0,.31));bt.add(ball(1.25,mRed,0,.62,0,.32));
+  mkBtn(c,R,bt,new THREE.Vector3(bx,top+.36,bz),new THREE.Vector3(0,-1,0),.32);
+  const lb=label('CX40',3.4,.8,'#7e7e78');lb.position.set(0,top+.02,5.75);R.add(lb);
+  const s=new THREE.Group();s.position.set(sx,top+1.1,sz);
+  const shaft=new THREE.Mesh(new THREE.CylinderGeometry(1.0,1.2,8.9,8),mBlack);shaft.position.y=4.45;shaft.rotation.y=Math.PI/8;s.add(shaft);
+  s.add(cyl(.86,1.0,.3,mBlack,0,8.98,0,8));
+  s.add(cyl(1.55,1.6,.5,mRubber,0,.55));
   s.userData.kind='stick';R.add(s);c.stick=s;
-  addCable(R,-8.25);
-  return Object.assign(c,{max:.3,grabH:7.6,snd:{dir:900,btn:1300,g:.28}});
+  addCable(R,-W/2);
+  return Object.assign(c,{max:.3,grabH:8.2,snd:{dir:900,btn:1300,g:.28}});
 }
+
+/* Competition Pro 5000: speckled wedge base, wide at the button end; glossy square plinth and round collar at the stick end; tapered black stick, ball top; two big red arcade buttons in bosses. */
 function buildCP(){
-  const c=newCfg(),R=c.root,top=3.8;
-  R.add(rb(15,3.8,17.5,1.2,mBlack,0,1.9,0));
-  R.add(rb(8.8,.3,8.8,.12,mSteel,0,top+.05,.8));
-  const topY=top+.2;
-  const lb=label('COMPETITION PRO 5000',11.5,1.2,'#e9e7df');lb.position.set(0,top+.02,7.3);R.add(lb);
+  const c=newCfg(),R=c.root,H=3.6;
+  const mBase=speckMat(26,.28,.7);
+  R.add(slabShape(roundPoly([[-8.6,-8.4],[8.6,-8.4],[7.4,2.4],[5.2,8.6],[-5.2,8.6],[-7.4,2.4]],1.7),H,.55,mBase));
+  const pz=3.7;
+  R.add(rb(8.2,1.4,7.4,.7,mGloss,0,H+.55,pz));
+  const topP=H+1.25;
+  R.add(lathe([[2.5,0],[2.5,2.1],[2.3,2.45],[1.8,2.62],[1.5,2.8],[1.35,2.9],[.001,2.9]],mGloss).translateX(0).translateY(topP).translateZ(pz));
+  const lb=label('COMPETITION PRO',7.4,.8,'#c8c5ba');lb.position.set(0,H+.02,-1.2);R.add(lb);
+  const mRim=std(0x15151a,.4,.05);
   for(const sx of [-1,1]){
-    R.add(cyl(2,2.1,.4,mDark,sx*5.3,top+.05,-3.4));
-    const b=new THREE.Group();b.add(cyl(1.65,1.65,1.1,mRed));
-    mkBtn(c,R,b,new THREE.Vector3(sx*5.3,topY+.35,-3.4),new THREE.Vector3(0,-1,0),.45);
+    R.add(cyl(2.55,2.65,1.2,mGloss,sx*5.5,H+.5,-4.9,48));
+    R.add(cyl(2.4,2.55,.3,mRim,sx*5.5,H+1.15,-4.9,48));
+    const b=new THREE.Group();
+    b.add(lathe([[2.0,0],[2.0,.32],[1.88,.42],[1.6,.46],[1.55,.68],[1.2,.78],[.001,.8]],mCapRed));
+    mkBtn(c,R,b,new THREE.Vector3(sx*5.5,H+1.25,-4.9),new THREE.Vector3(0,-1,0),.4);
   }
-  R.add(cyl(.8,1.7,1,mRubber,0,topY+.4,.8));
-  const s=new THREE.Group();s.position.set(0,topY,.8);
-  s.add(cyl(.45,.45,9.4,mChrome,0,4.7));
-  s.add(cyl(.95,.95,.7,mChrome,0,8.4));
-  s.add(ball(2.05,mBlack,0,10.3));
+  const s=new THREE.Group();s.position.set(0,topP+2.5,pz);
+  s.add(new THREE.Mesh(new THREE.CylinderGeometry(.66,.84,6.2,32),mGloss).translateY(3.1));
+  s.add(cyl(1.15,1.3,.6,mGloss,0,.3));
+  s.add(ball(2.15,std(0x17171a,.5),0,7.0));
   s.userData.kind='stick';R.add(s);c.stick=s;
-  addCable(R,-8.75);
-  return Object.assign(c,{max:.27,grabH:10.3,snd:{dir:3400,btn:3000,g:.34}});
+  addCable(R,-8.4);
+  return Object.assign(c,{max:.27,grabH:8.5,snd:{dir:3400,btn:3000,g:.34}});
 }
+
+/* Wico Command Control (red ball): black rounded base with a red lower band, black cone, thin chrome shaft, red ball with a white tip, one small red button on the left. */
 function buildWico(){
-  const c=newCfg(),R=c.root,top=4.2;
-  R.add(rb(15.6,4.2,18,1.2,mBlack,0,2.1,0));
-  R.add(rb(14.6,.5,17,.3,mDark,0,top-.1,0));
-  const topY=top+.15;
-  const lb=label('WICO COMMAND CONTROL',11.5,1.15,'#f3c24a');lb.position.set(0,topY+.01,7.6);R.add(lb);
-  for(const z of [-3.8,1.2]){
-    R.add(cyl(2,2.1,.4,mGrey(),-5.4,topY+.05,z));
-    const b=new THREE.Group();b.add(cyl(1.55,1.55,1.1,mBtnBlack));
-    mkBtn(c,R,b,new THREE.Vector3(-5.4,topY+.35,z),new THREE.Vector3(0,-1,0),.45);
-  }
-  const px=1.8,pz=.4;
-  R.add(cyl(1,2.4,1.5,mRubber,px,topY+.6,pz));
-  const s=new THREE.Group();s.position.set(px,topY,pz);
-  s.add(cyl(.5,.5,10.6,mChrome,0,5.3));
-  s.add(ball(2.25,mRed,0,11.1));
+  const c=newCfg(),R=c.root,top=4.3;
+  R.add(slab(13.7,13.7,1.45,2.3,.3,mWicoRed,0,0,0));
+  R.add(slab(14.1,14.1,2.9,2.5,.65,std(0x141417,.42,.03),0,1.4,0));
+  const sx=0,sz=-.6,cone=lathe([[3.95,0],[3.8,.2],[3.3,.95],[2.5,1.9],[1.95,2.3],[1.55,2.4],[.001,2.4]],std(0x101013,.38,.05));
+  cone.position.set(sx,top,sz);R.add(cone);
+  for(let i=0;i<14;i++){const a=i/14*Math.PI*2;R.add(cyl(.14,.14,.06,mCup,sx+Math.cos(a)*1.25,top+2.38,sz+Math.sin(a)*1.25,10))}
+  const lb=label('COMMAND CONTROL',8.6,.8,'#8d8d89');lb.position.set(0,top+.02,5.6);R.add(lb);
+  const lw=label('WICO',3,.8,'#a8a8a3');lw.position.set(0,top+.02,4.6);R.add(lw);
+  const bx=-5.2,bz=-1.6;
+  R.add(cyl(1.6,1.7,.22,mBlack,bx,top+.11,bz,40));
+  const b=new THREE.Group();b.add(lathe([[1.2,0],[1.2,.36],[1.05,.55],[.6,.64],[.001,.66]],mWicoRed));
+  mkBtn(c,R,b,new THREE.Vector3(bx,top+.2,bz),new THREE.Vector3(0,-1,0),.35);
+  const s=new THREE.Group();s.position.set(sx,top+2.3,sz);
+  s.add(cyl(.44,.44,11.2,mChrome,0,5.6,0,24));
+  s.add(ball(2.2,std(0xd8231a,.16),0,12.4));
+  s.add(cyl(.3,.3,.28,mWhite,0,14.6,0,16));
   s.userData.kind='stick';R.add(s);c.stick=s;
-  addCable(R,-9);
-  return Object.assign(c,{max:.27,grabH:11,snd:{dir:2200,btn:1800,g:.3}});
+  addCable(R,-7.05);
+  return Object.assign(c,{max:.27,grabH:12.5,snd:{dir:2200,btn:1800,g:.3}});
 }
-function mGrey(){return mSteel}
+
+/* QuickShot II: wide two-tier base with dimpled pods either side of a raised centre, slim black handgrip with three finger bulges, red thumb button on top and red trigger at the front, suction cups, autofire slide switch facing the player. Front faces -z. */
 function buildQS2(){
-  /* Modelled on the photos: wide low base with two raised side pods and a lower centre deck, ridged palm pad on the left pod,
-     tall oval handgrip that flares into the base, a long red rounded thumb button on top, a grey trigger on the front of the grip,
-     and the AUTO FIRE slide switch on the rear of the deck (the side facing the player). Front faces -z. */
   const c=newCfg(),R=c.root;
-  const mShell=std(0x15161a,.5,.05), mPod=std(0x1b1c21,.45,.05), mPad=std(0x08080a,.92), mPlate=std(0x30323a,.55,.1),
-        mKnob=std(0x0c0c0e,.5,.1), mTrig=std(0xaaa79e,.5), mCap=std(0xd0221a,.3), mRib=std(0x6a6c74,.5,.2);
-  const topY=2.65;
-  R.add(rb(13,2,13.6,.8,mShell,0,1.3,0));
-  R.add(rb(6.9,.5,12.6,.2,mShell,0,2.4,-.2));
-  for(const sx of [-1,1])R.add(rb(3.1,1.5,12.4,.7,mPod,sx*4.95,2.9,-.2));
-  /* ridged palm pad on the left pod */
-  R.add(rb(2.7,.08,5.6,.1,mPad,-4.95,3.66,-2.7));
-  for(let i=0;i<9;i++)R.add(rb(2.5,.1,.3,.05,mPad,-4.95,3.7,-5.2+i*.62));
-  for(const sx of [-1,1])for(const sz of [-1,1])R.add(cyl(1.45,1.3,.5,mCup,sx*4.9,.25,sz*5.3));
-  const lg=label('QuickShot II',5.4,1.1,'#ece9e1');lg.position.set(0,topY+.02,-4.9);R.add(lg);
-  /* AUTO FIRE slide switch: big, white-labelled, and the whole track is clickable */
-  const sz0=4.5,py=topY+.14;
+  const mShell=std(0x131418,.5,.05), mPod=std(0x25272d,.5,.05), mPlate=std(0x30323a,.55,.1),
+        mKnob=std(0x0c0c0e,.5,.1), mCap=std(0xd0221a,.3), mRib=std(0x6a6c74,.5,.2), mFing=std(0x1d1f24,.55,.05);
+  const topY=2.75;
+  R.add(slab(14.4,12.6,1.9,1.3,.35,mShell,0,0,0));
+  R.add(slab(7.6,11.8,.9,.9,.28,mShell,0,1.85,0));
+  const padM=new THREE.MeshStandardMaterial({map:dotTex(),roughness:.6});
+  for(const sx of [-1,1]){
+    R.add(slab(3.5,11.6,2.0,1.2,.4,mPod,sx*5.45,1.2,-.1));
+    const pad=new THREE.Mesh(new THREE.PlaneGeometry(2.5,9.8),padM);pad.rotation.x=-Math.PI/2;pad.position.set(sx*5.45,3.205,-.1);pad.userData.noShadow=true;R.add(pad);
+  }
+  for(const sx of [-1,1])for(const sz of [-1,1])R.add(cyl(1.45,1.3,.5,mCup,sx*5.7,.25,sz*4.6));
+  /* raised square collar the grip comes out of */
+  const col=cyl(3.2,4.3,1.0,mShell,0,topY+.5,-.4,4);col.rotation.y=Math.PI/4;col.scale.z=.92;R.add(col);
+  const lg=label('QuickShot II',5.0,1.0,'#ece9e1');lg.position.set(0,topY+.02,-4.7);R.add(lg);
+  const sz0=4.4,py=topY+.14;
   R.add(rb(6.2,.16,3.2,.25,mPlate,0,topY+.06,sz0+.05));
   R.add(rb(4.9,.06,.85,.3,mBlack,0,py+.02,sz0+.15));
   const la=label('AUTO FIRE',4.4,.8,'#f1efe8');la.position.set(0,py+.03,sz0-1.2);la.userData.noPick=true;R.add(la);
@@ -457,43 +546,64 @@ function buildQS2(){
   k.userData={kind:'auto'};k.position.set(-1.9,py+.4,sz0+.15);R.add(k);
   const tr=new THREE.Group();tr.add(proxyBox(6.4,1.6,2.8,0,0,0));tr.userData={kind:'auto'};tr.position.set(0,py+.3,sz0);R.add(tr);
   c.auto={g:k,off:-1.9,on:1.9};
-  /* handgrip: oval section, flares into the base */
-  const s=new THREE.Group();s.position.set(0,topY,-.5);
-  const gr=lathe([[2.6,.1],[2.4,1],[2.05,2.4],[1.9,4.2],[1.85,6],[1.88,7.6],[1.85,9],[1.65,10.2],[1.55,11],[1.3,11.5],[.001,11.6]],mBlack);
-  gr.scale.z=1.12;s.add(gr);
-  s.add(rb(3.7,1.7,5.6,.8,mBlack,0,11.25,-.1)); /* black housing; the red button sits inset in its top */
-  const bt=new THREE.Group();bt.add(rb(2.1,.9,4.1,.4,mCap));
-  mkBtn(c,s,bt,new THREE.Vector3(0,12.0,-.1),new THREE.Vector3(0,-1,0),.3);
-  const tg=new THREE.Group();tg.add(rb(1.7,2.5,1.1,.45,mCap));
-  mkBtn(c,s,tg,new THREE.Vector3(0,9,-2.3),new THREE.Vector3(0,0,1),.5);
+  /* handgrip */
+  const s=new THREE.Group();s.position.set(0,topY+.95,-.4);
+  const gr=lathe([[2.3,0],[2.0,1.2],[1.7,2.7],[1.55,4.4],[1.5,6.8],[1.55,9.0],[1.6,10.8],[1.5,11.6],[.001,11.7]],mBlack);
+  gr.scale.z=1.2;s.add(gr);
+  for(const y of [3.2,5.45,7.7])s.add(rb(2.7,1.85,1.1,.6,mFing,0,y,-1.98));   /* three finger bulges on the front */
+  s.add(rb(3.4,1.8,5.6,.75,mBlack,0,12.1,-.55));                              /* top housing, reaches forward */
+  const bt=new THREE.Group();bt.add(rb(2.1,1.0,4.6,.42,mCap));bt.rotation.x=.12;
+  mkBtn(c,s,bt,new THREE.Vector3(0,13.15,-.55),new THREE.Vector3(0,-1,0),.3);
+  const tg=new THREE.Group();tg.add(rb(1.8,2.6,.9,.4,mCap));
+  mkBtn(c,s,tg,new THREE.Vector3(0,10.4,-3.0),new THREE.Vector3(0,0,1),.5);
   s.userData.kind='stick';R.add(s);c.stick=s;
-  addCable(R,-6.9);
-  return Object.assign(c,{max:.3,grabH:10,snd:{dir:1300,btn:1700,g:.3}});
+  addCable(R,-6.3);
+  return Object.assign(c,{max:.3,grabH:12,snd:{dir:1300,btn:1700,g:.3}});
+}
+
+/* Konix Speedking: a hand-hugging black shell with red pinstripes, domed at the head and tapering to a tail, a notch on one side, red lollipop stick, red fire tab on the waist. */
+function stripeTex(){
+  const c=document.createElement('canvas');c.width=512;c.height=760;const g=c.getContext('2d');
+  g.fillStyle='#0b0b0d';g.fillRect(0,0,512,760);
+  for(let y=8;y<760;y+=20){g.fillStyle='#a8131a';g.fillRect(0,y,512,8)}
+  g.fillStyle='#0b0b0d';g.fillRect(150,660,230,70);
+  g.save();g.translate(0,695);g.scale(1,-1);g.fillStyle='#d8dad2';g.font='700 46px Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('KONIX',265,0);g.restore();
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t;
 }
 function buildSpeedking(){
-  const c=newCfg(),R=c.root;
-  R.add(rb(14,2.6,15.5,1.3,mDark,0,1.55,0));
-  R.add(rb(11.4,.4,12.4,.5,mBlack,0,2.85,0));
-  const topY=3.05;
-  for(const sx of [-1,1])for(const sz of [-1,1])R.add(cyl(1.3,1.2,.5,mCup,sx*5.3,.25,sz*5.9));
-  const lb=label('KONIX SPEEDKING',7,1,'#e9e7df');lb.position.set(0,topY+.01,5.4);R.add(lb);
-  const s=new THREE.Group();s.position.set(0,topY,-.3);
-  s.add(lathe([[1.4,.2],[2.2,1.4],[2.7,3.6],[2.85,6],[2.45,8.4],[1.7,9.8],[1.3,10.2],[.001,10.35]],mDark));
-  const bt=new THREE.Group();bt.add(cyl(1.45,1.45,.75,mRed));
-  mkBtn(c,s,bt,new THREE.Vector3(0,10.3,0),new THREE.Vector3(0,-1,0),.45);
-  const tg=new THREE.Group();tg.add(rb(2.2,3.4,1.2,.5,mRed));
-  mkBtn(c,s,tg,new THREE.Vector3(0,6.2,-2.95),new THREE.Vector3(0,0,1),.6);
+  const c=newCfg(),R=c.root,S=.88;
+  const raw=[[0,8.8],[4.6,8.0],[6.6,4.6],[6.6,1.0],[5.0,-1.6],[2.7,-3.2],[2.6,-6],[3.0,-9.6],[1.6,-10.6],[-1.0,-10.6],[-2.6,-9.4],[-3.4,-6],[-5.2,-2.2],[-6.6,1.0],[-6.6,4.6],[-4.6,8.0]]
+    .map(p=>new THREE.Vector3(p[0]*S,0,p[1]*S));
+  const curve=new THREE.CatmullRomCurve3(raw,true,'centripetal');
+  const outline=curve.getPoints(140).slice(0,140).map(p=>[p.x,p.z]);
+  const cc=[0,1.3*S];
+  let minX=1e9,maxX=-1e9,minZ=1e9,maxZ=-1e9;outline.forEach(o=>{minX=Math.min(minX,o[0]);maxX=Math.max(maxX,o[0]);minZ=Math.min(minZ,o[1]);maxZ=Math.max(maxZ,o[1])});
+  const uv=(x,z)=>[(x-minX)/(maxX-minX),(z-minZ)/(maxZ-minZ)];
+  const sm=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
+  const hs=(x,z)=>1-.42*sm((-1.0*S-z)/(8.5*S));
+  const prof=[[.9,0],[.97,.3],[1,.8],[1,1.3],[.98,2.0],[.94,2.7],[.86,3.3],[.72,3.8],[.5,4.15],[.25,4.35],[.001,4.4]];
+  const mTop=new THREE.MeshStandardMaterial({map:stripeTex(),roughness:.3,metalness:.05});
+  const mSide=std(0x0b0b0d,.32,.05);
+  R.add(blobShell(outline,cc,prof.slice(0,4),hs,uv,mSide));
+  R.add(blobShell(outline,cc,prof.slice(3),hs,uv,mTop));
+  for(const f of [[-3.4,4.6],[3.4,4.6],[0,-7.4]])R.add(cyl(.9,.8,.3,mCup,f[0],.15,f[1],24));
+  const top=4.4;
+  const boot=lathe([[2.6,0],[2.3,.35],[1.6,.8],[1.0,.95],[.001,.95]],mRubber);boot.position.set(cc[0],top-.05,cc[1]);R.add(boot);
+  const s=new THREE.Group();s.position.set(cc[0],top+.3,cc[1]);
+  s.add(lathe([[1.15,0],[.9,1.0],[.76,2.4],[.72,3.2],[.95,3.7],[1.4,4.4],[1.62,5.3],[1.5,6.2],[1.1,6.9],[.6,7.2],[.001,7.3]],std(0xd0141c,.24)));
   s.userData.kind='stick';R.add(s);c.stick=s;
-  addCable(R,-7.75);
-  return Object.assign(c,{max:.27,grabH:8.5,snd:{dir:3600,btn:3200,g:.34}});
+  const tg=new THREE.Group();tg.add(rb(1.2,1.4,3.2,.4,std(0xb3141a,.35)));
+  mkBtn(c,R,tg,new THREE.Vector3(2.45,1.45,-3.9),new THREE.Vector3(-1,0,0),.45);
+  addCable(R,-9.3);
+  return Object.assign(c,{max:.27,grabH:7,snd:{dir:3600,btn:3200,g:.34}});
 }
 
 const SPEC=[
  {name:'Atari CX40',era:'1977 · Atari 2600, C64, Amiga',blurb:'The stick that set the standard. A rubber-booted shaft, four contact switches and one red button on the base. Stiff, simple, nearly indestructible.',tags:['1 fire button','Contact switches','No autofire'],build:buildCX40},
- {name:'Competition Pro 5000',era:'c. 1983 · C64, Amiga, ST',blurb:'Microswitches and a short throw gave it a sharp click in every direction. A red button on each side suits left or right hands.',tags:['2 buttons, one fire line','Microswitches','No autofire'],build:buildCP},
- {name:'Wico Command Control',era:'c. 1982 · Atari, C64',blurb:'Arcade-style ball top on a heavy base. Built to stay put on a desk while you hammer it.',tags:['2 buttons, one fire line','Ball top','No autofire'],build:buildWico},
+ {name:'Competition Pro 5000',era:'c. 1983 · C64, Amiga, ST',blurb:'Microswitches and a short throw gave it a sharp click in every direction. Big red arcade buttons at the wide end suit left or right hands.',tags:['2 buttons, one fire line','Microswitches','No autofire'],build:buildCP},
+ {name:'Wico Command Control',era:'c. 1982 · Atari, C64',blurb:'A red ball on a thin chrome shaft, a black cone and a red-banded base, with one small red fire button on the left. Built to stay put on a desk while you hammer it.',tags:['1 fire button','Ball top','No autofire'],build:buildWico},
  {name:'QuickShot II',era:'c. 1982 · Atari, C64, Spectrum',blurb:'A handgrip with a thumb button on top and a trigger under your index finger. Suction cups hold it down, and the slide switch on the base turns on autofire.',tags:['Thumb button + trigger','Handgrip','Autofire switch'],build:buildQS2,auto:true},
- {name:'Konix Speedking',era:'1986 · Spectrum, Amiga, ST',blurb:'A moulded handgrip with a big top button and a trigger, wired to microswitches. Short, snappy movement for fast shooters.',tags:['Thumb button + trigger','Microswitches','No autofire'],build:buildSpeedking}
+ {name:'Konix Speedking',era:'1986 · Spectrum, Amiga, ST',blurb:'A hand-hugging black shell with red pinstripes, a red bulb-topped stick and a red fire tab on the waist. Microswitches give short, snappy movement for fast shooters.',tags:['Fire tab on the waist','Microswitches','No autofire'],build:buildSpeedking}
 ];
 
 /* ---------- state ---------- */
