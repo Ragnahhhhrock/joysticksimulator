@@ -323,7 +323,7 @@ function cartTex(){
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t;
 }
 /* A stylised 4-switch "woody" style console: wood front, ridged top, six switches, cartridge, two joystick ports on the front. Front faces +z. */
-const CON_Z=-30,PORT_X=5,PORT_Y=1.9,PORT_ZF=6.6;
+const CON_Z=-30,PORT_X=3.4,PORT_Y=1.9,PORT_ZF=6.6;
 function addConsole(root){
   const k=new THREE.Group();k.position.set(0,0,CON_Z);
   const mPl=std(0x15161a,.5,.05),mRidge=std(0x09090b,.65),mSock=std(0x050506,.7),mCart=std(0x2b2c32,.5);
@@ -340,18 +340,18 @@ function addConsole(root){
   k.add(rb(9,4,1.1,.25,mCart,0,7.4,-1.2));
   const lab=new THREE.Mesh(new THREE.PlaneGeometry(7.4,2.3),new THREE.MeshBasicMaterial({map:cartTex(),toneMapped:false}));
   lab.position.set(0,7.9,-.64);lab.userData.noShadow=true;k.add(lab);
-  for(const x of [-PORT_X,PORT_X])k.add(rb(4.6,2.4,.9,.3,mSock,x,PORT_Y,PORT_ZF));
+  for(const x of [-PORT_X,PORT_X])k.add(rb(1.9,1.1,.5,.15,mSock,x,PORT_Y,PORT_ZF));
   /* plug into the right-hand front socket, tip pointing into the console */
-  k.add(rb(3.4,1.1,2.4,.2,mChrome,PORT_X,PORT_Y,PORT_ZF+1.5));
-  k.add(rb(4.2,1.8,4.2,.5,mBlack,PORT_X,PORT_Y,PORT_ZF+4.8));
+  k.add(rb(1.15,.55,1.0,.1,mChrome,PORT_X,PORT_Y,PORT_ZF+.55));
+  k.add(rb(1.4,.85,2.2,.25,mBlack,PORT_X,PORT_Y,PORT_ZF+1.95));
   k.traverse(o=>{o.userData.noPick=true});
   root.add(k);
 }
 function addCable(root,zStart){
-  const ez=CON_Z+PORT_ZF+7.2;
-  const P=[[0,1.1,zStart],[.4,.5,zStart-3.5],[PORT_X*.5,.5,-13.6],[PORT_X,PORT_Y,ez+1.4],[PORT_X,PORT_Y,ez]]
+  const ez=CON_Z+PORT_ZF+3.4;
+  const P=[[0,1.1,zStart],[.4,.5,zStart-3.5],[PORT_X*.5,.5,-13.6],[PORT_X,PORT_Y,ez+1.2],[PORT_X,PORT_Y,ez]]
     .map(p=>new THREE.Vector3(p[0],p[1],p[2]));
-  root.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P,false,'catmullrom',.4),160,.3,10),mRubber));
+  root.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P,false,'catmullrom',.4),160,.2,10),mRubber));
   addConsole(root);
 }
 function mkBtn(cfg,stickOrRoot,group,home,dir,travel){
