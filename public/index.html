@@ -276,6 +276,24 @@ addEventListener('orientationchange',()=>setTimeout(resize,250));
 if(window.ResizeObserver)new ResizeObserver(resize).observe(host);
 if(window.visualViewport)visualViewport.addEventListener('resize',resize);
 
+/* pinch-zoom on mobile scales the page and pans the visual viewport, which pushed the 2D menu and picker off-screen.
+   While zoomed, pin the whole app to the visible area and counter-scale it so the menu stays fixed in place. */
+(function pinUI(){
+  const vv=window.visualViewport,app=document.getElementById('app');
+  if(!vv||!app)return;
+  let raf=0;
+  function sync(){
+    raf=0;
+    const s=vv.scale;
+    if(Math.abs(s-1)<.01){app.style.cssText='';return}
+    app.style.cssText='position:fixed;left:0;top:0;transform-origin:0 0;width:'+(vv.width*s)+'px;height:'+(vv.height*s)+'px;transform:translate('+vv.offsetLeft+'px,'+vv.offsetTop+'px) scale('+(1/s)+')';
+  }
+  function queue(){if(!raf)raf=requestAnimationFrame(sync)}
+  vv.addEventListener('resize',queue);
+  vv.addEventListener('scroll',queue);
+  sync();
+})();
+
 /* ---------- materials & helpers ---------- */
 const std=(c,r=.45,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
 const mBlack=std(0x1a1b1f,.42,.05), mDark=std(0x2d2f36,.5), mSteel=std(0x3c3f48,.4,.4),
