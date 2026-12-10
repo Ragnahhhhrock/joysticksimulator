@@ -55,7 +55,7 @@ button{font:inherit;color:inherit}
 <header class="brand"><h1>Classic <span>Joysticks</span></h1><p>1980s home-computer controllers, in 3D</p></header>
 
 <style>
-#info{left:10px;top:44px;right:178px;padding:8px 10px}
+#info{left:10px;top:44px;right:202px;padding:8px 10px}
 #info .era{font:500 10px var(--mono);color:var(--amber);letter-spacing:.04em}
 #info h2{margin:2px 0 0;font-size:16px;line-height:1.1;font-weight:700}
 #info p{display:none;margin:0 0 10px;font-size:13.5px;line-height:1.45;color:#cfccc4}
@@ -78,7 +78,7 @@ button{font:inherit;color:inherit}
 </aside>
 
 <style>
-#mon{right:10px;top:10px;width:160px;padding:8px}
+#mon{right:10px;top:10px;width:184px;padding:8px}
 #mon h3{display:none;margin:0 0 8px;font:500 11px var(--mono);letter-spacing:.12em;color:var(--mute);text-transform:uppercase;justify-content:space-between}
 .monrow{display:none;gap:14px;align-items:center}
 #pad{display:grid;grid-template-columns:repeat(3,34px);grid-template-rows:repeat(3,34px);gap:4px}
@@ -99,16 +99,32 @@ button{font:inherit;color:inherit}
 .tvtabs{display:flex;gap:4px;margin-top:6px}
 .tvtabs button{flex:1;padding:5px 0;border-radius:6px;border:1px solid var(--line);background:rgba(255,255,255,.04);cursor:pointer;font:500 9.5px var(--mono);letter-spacing:.06em;color:var(--mute)}
 .tvtabs button[aria-pressed="true"]{border-color:var(--amber);color:var(--amber)}
-.tvwrap{margin-top:6px;position:relative;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
-#tv{display:block;width:100%;height:auto;image-rendering:pixelated;background:#04100a}
-.tvwrap::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.28) 0 1px,transparent 1px 3px);pointer-events:none}
+.crt{margin-top:6px}
+.crt-case{display:flex;gap:5px;padding:6px;border-radius:12px 12px 7px 7px;background:repeating-linear-gradient(90deg,#6b4226 0 2px,#7c4f2c 2px 5px,#5f3a20 5px 6px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),inset 0 2px 3px rgba(255,255,255,.12),0 4px 10px rgba(0,0,0,.5)}
+.crt-bezel{flex:1;min-width:0;padding:5px;border-radius:14px;background:linear-gradient(150deg,#34332f,#0d0d0c);box-shadow:inset 0 2px 5px #000,0 1px 0 rgba(255,255,255,.14)}
+.crt-glass{position:relative;border-radius:11% / 15%;overflow:hidden;background:#04100a;box-shadow:inset 0 0 0 1px #000}
+#tv{display:block;width:100%;height:auto;image-rendering:pixelated;background:#04100a;filter:saturate(1.2) contrast(1.06) brightness(1.05)}
+.crt-glass::before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 52%,rgba(0,0,0,.55) 100%),linear-gradient(155deg,rgba(255,255,255,.2) 0,rgba(255,255,255,.04) 16%,transparent 32%)}
+.crt-glass::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.3) 0 1px,transparent 1px 3px);animation:crtflick 4s infinite steps(1)}
+@keyframes crtflick{0%,100%{opacity:1}47%{opacity:.82}50%{opacity:1}}
+.crt-side{width:16px;flex:none;display:flex;flex-direction:column;align-items:center;gap:6px;padding-top:4px;border-radius:5px;background:linear-gradient(180deg,#1b1a18,#0d0d0c);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.crt-side .knob{width:10px;height:10px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#e8e4dc,#6b6a66 60%,#2a2a28);box-shadow:0 1px 2px #000;position:relative}
+.crt-side .knob::after{content:"";position:absolute;left:50%;top:1px;width:1px;height:4px;background:#222;transform:translateX(-50%) rotate(var(--r,30deg));transform-origin:50% 100%}
+.crt-side .grille{display:none;width:70%;height:34px;background:repeating-linear-gradient(0deg,#000 0 1px,#2c2b29 1px 3px);border-radius:2px}
+.crt-side .led{width:4px;height:4px;border-radius:50%;background:#ff7a2a;box-shadow:0 0 6px #ff7a2a;margin-top:auto;margin-bottom:5px}
+.crt-feet{display:flex;justify-content:space-between;padding:0 14px}
+.crt-feet i{width:18px;height:3px;border-radius:0 0 3px 3px;background:#111}
 .tvcap{display:flex;justify-content:space-between;font:400 10px var(--mono);color:var(--mute);margin-top:4px}
 @media (min-width:821px){
-  #mon{right:16px;top:14px;width:268px;padding:12px 14px 14px}
+  #mon{right:16px;top:14px;width:306px;padding:12px 14px 14px}
   #mon h3{display:flex}
   .monrow{display:flex}
   #autoBtn{margin-top:10px;padding:8px 10px;font-size:12px;letter-spacing:.06em}
-  .tvwrap{margin-top:10px}
+  .crt{margin-top:10px}
+  .crt-case{gap:6px;padding:8px}
+  .crt-side{width:26px}
+  .crt-side .knob{width:14px;height:14px}
+  .crt-side .grille{display:block}
   .tvcap{font-size:11px;margin-top:6px}
   .tvtabs{margin-top:10px}
   .tvtabs button{font-size:11px;padding:6px 0}
@@ -128,7 +144,13 @@ button{font:inherit;color:inherit}
   </div>
   <button id="autoBtn" type="button"><span>AUTOFIRE</span><span class="st" id="autoSt">OFF</span></button>
   <div class="tvtabs" role="group" aria-label="Test screen game"><button id="tabInv" type="button" aria-pressed="true">INVADERS</button><button id="tabPac" type="button" aria-pressed="false">MAZE</button></div>
-  <div class="tvwrap"><canvas id="tv" width="240" height="140"></canvas></div>
+  <div class="crt">
+    <div class="crt-case">
+      <div class="crt-bezel"><div class="crt-glass"><canvas id="tv" width="240" height="140" aria-label="Test screen"></canvas></div></div>
+      <div class="crt-side" aria-hidden="true"><b class="knob"></b><b class="knob" style="--r:-40deg"></b><span class="grille"></span><i class="led"></i></div>
+    </div>
+    <div class="crt-feet" aria-hidden="true"><i></i><i></i></div>
+  </div>
   <div class="tvcap"><span id="tvName">TEST SCREEN</span><span id="score">SCORE 0000</span></div>
 </aside>
 
@@ -228,7 +250,7 @@ controls.addEventListener('start',()=>{controls.autoRotate=false});
 
 function resetView(){
   const a=innerWidth/innerHeight;const d=a<.8?66:a<1.3?50:42;
-  camera.position.set(0,d*.58,d*.82);controls.target.set(0,5,0);controls.update();
+  camera.position.set(0,d*.64,d*.78-6);controls.target.set(0,5,-9);controls.update();
 }
 function resize(){
   const w=host.clientWidth,h=host.clientHeight;
@@ -268,15 +290,58 @@ function label(text,w,h,fg,bg){
   const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,toneMapped:false}));
   m.rotation.x=-Math.PI/2;m.userData.noShadow=true;return m;
 }
+function woodTex(){
+  const c=document.createElement('canvas');c.width=512;c.height=64;const g=c.getContext('2d');
+  const gr=g.createLinearGradient(0,0,0,64);gr.addColorStop(0,'#8c5a30');gr.addColorStop(.5,'#a56d3c');gr.addColorStop(1,'#7d4d28');
+  g.fillStyle=gr;g.fillRect(0,0,512,64);
+  for(let i=0;i<80;i++){
+    const y=Math.random()*64;
+    g.strokeStyle=Math.random()<.5?`rgba(60,30,10,${.1+Math.random()*.16})`:`rgba(210,150,90,${.08+Math.random()*.12})`;
+    g.lineWidth=.6+Math.random()*1.4;g.beginPath();g.moveTo(0,y);
+    for(let x=0;x<=512;x+=32)g.lineTo(x,y+Math.sin(x*.02+i)*2.2);
+    g.stroke();
+  }
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t;
+}
+function cartTex(){
+  const c=document.createElement('canvas');c.width=512;c.height=160;const g=c.getContext('2d');
+  g.fillStyle='#0d1530';g.fillRect(0,0,512,160);
+  ['#ff5a3d','#ffb224','#7dff9a','#5ab8ff'].forEach((col,i)=>{g.fillStyle=col;g.fillRect(0,18+i*7,512,4)});
+  g.fillStyle='#ece9e1';g.font='700 56px "Chakra Petch",Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';
+  g.fillText('TEST GAMES',256,100);
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t;
+}
+/* A stylised 4-switch "woody" style console: wood front, ridged top, six switches, cartridge, rear ports. Front faces +z. */
+const CON_Z=-30,PORT_X=8,PORT_Y=2.4,PORT_ZB=-6.5;
+function addConsole(root){
+  const k=new THREE.Group();k.position.set(0,0,CON_Z);
+  const mPl=std(0x15161a,.5,.05),mRidge=std(0x09090b,.65),mSock=std(0x050506,.7),mCart=std(0x2b2c32,.5);
+  const mWood=new THREE.MeshStandardMaterial({map:woodTex(),roughness:.6});
+  k.add(rb(24,3.4,13,.5,mPl,0,1.7,0));
+  k.add(rb(23,2.4,8,.5,mPl,0,4.4,-2.2));
+  for(let i=0;i<7;i++)k.add(rb(21.5,.22,.55,.1,mRidge,0,5.65,-5.2+i*1.05));
+  const wd=new THREE.Mesh(new THREE.BoxGeometry(21,1.7,.3),mWood);wd.position.set(0,1.9,6.55);k.add(wd);
+  [-9.5,-6.5,-3.5,3.5,6.5,9.5].forEach((x,i)=>{
+    k.add(rb(1.7,.2,1.7,.1,mRidge,x,3.45,4.3));
+    const lv=rb(.8,.9,.7,.2,i===1||i===4?mRed:mChrome,x,3.95,4.3);lv.rotation.x=i%2?.45:-.45;k.add(lv);
+  });
+  k.add(rb(12,.2,1.5,.1,mSock,0,5.62,-1.2));
+  k.add(rb(9,4,1.1,.25,mCart,0,7.4,-1.2));
+  const lab=new THREE.Mesh(new THREE.PlaneGeometry(7.4,2.3),new THREE.MeshBasicMaterial({map:cartTex(),toneMapped:false}));
+  lab.position.set(0,7.9,-.64);lab.userData.noShadow=true;k.add(lab);
+  for(const x of [-PORT_X,PORT_X])k.add(rb(5.2,2.6,.9,.3,mSock,x,PORT_Y,PORT_ZB+.1));
+  /* plug into the right-hand socket, tip pointing into the console */
+  k.add(rb(3.7,1.2,2.4,.2,mChrome,PORT_X,PORT_Y,PORT_ZB-1.5));
+  k.add(rb(4.6,1.9,4.2,.5,mBlack,PORT_X,PORT_Y,PORT_ZB-4.8));
+  k.traverse(o=>{o.userData.noPick=true});
+  root.add(k);
+}
 function addCable(root,zStart){
-  const P=[[0,1.1,0],[.4,.5,-4],[-3.5,.45,-9],[3.2,.45,-15],[.6,.45,-21]].map(p=>new THREE.Vector3(p[0],p[1],zStart+p[2]));
-  const tube=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P),80,.3,10),mRubber);
-  root.add(tube);
-  const end=P[4];
-  const plug=new THREE.Group();plug.position.set(end.x,.95,end.z-1);
-  plug.add(rb(4.6,1.9,4.6,.5,mBlack,0,0,-1.2));
-  plug.add(rb(3.7,1.1,2.8,.2,mChrome,0,0,-4.2));
-  root.add(plug);
+  const ez=CON_Z+PORT_ZB-7.2;
+  const P=[[0,1.1,zStart],[.4,.5,zStart-3.5],[5,.45,-16],[15,.45,-21],[20,.45,-30],[19,.45,-40],[15,.45,-49],[9,.9,-51],[PORT_X,2.1,-48],[PORT_X,PORT_Y,ez]]
+    .map(p=>new THREE.Vector3(p[0],p[1],p[2]));
+  root.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P,false,'catmullrom',.4),160,.3,10),mRubber));
+  addConsole(root);
 }
 function mkBtn(cfg,stickOrRoot,group,home,dir,travel){
   group.position.copy(home);
@@ -489,7 +554,7 @@ const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),plane=new THREE.Plane(UP
 function aim(e){const r=dom.getBoundingClientRect();ndc.set(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(ndc,camera)}
 function pick(e){
   if(!cur)return null;aim(e);
-  const hits=ray.intersectObject(cur.root,true);
+  const hits=ray.intersectObject(cur.root,true).filter(h=>!h.object.userData.noPick);
   if(!hits.length)return null;
   let o=hits[0].object;
   while(o&&!(o.userData&&o.userData.kind))o=o.parent;
