@@ -40,23 +40,35 @@ button{font:inherit;color:inherit}
 #app{position:relative;height:100%;overflow:hidden}
 #stage{position:absolute;inset:0}
 #stage canvas{display:block;width:100%;height:100%}
-.brand{position:absolute;left:18px;top:14px;pointer-events:none}
-.brand h1{margin:0;font-size:20px;letter-spacing:.14em;text-transform:uppercase;font-weight:700}
+.brand{position:absolute;left:12px;top:12px;pointer-events:none}
+.brand h1{margin:0;font-size:14px;letter-spacing:.1em;text-transform:uppercase;font-weight:700}
 .brand h1 span{color:var(--amber)}
-.brand p{margin:2px 0 0;font:400 12px var(--mono);color:var(--mute)}
+.brand p{display:none;margin:2px 0 0;font:400 12px var(--mono);color:var(--mute)}
+@media (min-width:821px){
+  .brand{left:18px;top:14px}
+  .brand h1{font-size:20px;letter-spacing:.14em}
+  .brand p{display:block}
+}
 .panel{position:absolute;background:var(--panel);border:1px solid var(--line);border-radius:10px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 </style>
 <div id="stage"></div>
 <header class="brand"><h1>Classic <span>Joysticks</span></h1><p>1980s home-computer controllers, in 3D</p></header>
 
 <style>
-#info{left:16px;top:70px;width:290px;padding:14px 16px}
-#info .era{font:500 11px var(--mono);color:var(--amber);letter-spacing:.04em}
-#info h2{margin:4px 0 8px;font-size:22px;line-height:1.1;font-weight:700}
-#info p{margin:0 0 10px;font-size:13.5px;line-height:1.45;color:#cfccc4}
-#tags{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+#info{left:10px;top:44px;right:178px;padding:8px 10px}
+#info .era{font:500 10px var(--mono);color:var(--amber);letter-spacing:.04em}
+#info h2{margin:2px 0 0;font-size:16px;line-height:1.1;font-weight:700}
+#info p{display:none;margin:0 0 10px;font-size:13.5px;line-height:1.45;color:#cfccc4}
+#tags{display:none;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
 #tags li{font:400 11px var(--mono);padding:3px 8px;border:1px solid var(--line);border-radius:99px;color:var(--ink)}
 #tags li.hot{border-color:var(--amber);color:var(--amber)}
+@media (min-width:821px){
+  #info{left:16px;top:70px;right:auto;width:290px;padding:14px 16px}
+  #info .era{font-size:11px}
+  #info h2{margin:4px 0 8px;font-size:22px}
+  #info p{display:block}
+  #tags{display:flex}
+}
 </style>
 <aside id="info" class="panel" aria-live="polite">
   <div class="era" id="iEra"></div>
@@ -66,9 +78,9 @@ button{font:inherit;color:inherit}
 </aside>
 
 <style>
-#mon{right:16px;top:14px;width:268px;padding:12px 14px 14px}
-#mon h3{margin:0 0 8px;font:500 11px var(--mono);letter-spacing:.12em;color:var(--mute);text-transform:uppercase;display:flex;justify-content:space-between}
-.monrow{display:flex;gap:14px;align-items:center}
+#mon{right:10px;top:10px;width:160px;padding:8px}
+#mon h3{display:none;margin:0 0 8px;font:500 11px var(--mono);letter-spacing:.12em;color:var(--mute);text-transform:uppercase;justify-content:space-between}
+.monrow{display:none;gap:14px;align-items:center}
 #pad{display:grid;grid-template-columns:repeat(3,34px);grid-template-rows:repeat(3,34px);gap:4px}
 #pad div{border:1px solid var(--line);border-radius:6px;display:grid;place-items:center;font-size:14px;color:#4a4d58;background:rgba(255,255,255,.02);transition:background .06s,color .06s}
 #pad div.on{background:var(--amber);color:#1b1305;border-color:var(--amber);box-shadow:0 0 14px rgba(255,178,36,.55)}
@@ -79,15 +91,23 @@ button{font:inherit;color:inherit}
 #pins li.on i{background:var(--amber);box-shadow:0 0 8px var(--amber)}
 #pins li.fire.on i{background:var(--fire);box-shadow:0 0 8px var(--fire)}
 #pins li.on{color:var(--ink)}
-#autoBtn{margin-top:10px;width:100%;display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.04);cursor:pointer;font:500 12px var(--mono);letter-spacing:.06em}
+#autoBtn{margin-top:6px;width:100%;display:flex;justify-content:space-between;align-items:center;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.04);cursor:pointer;font:500 10px var(--mono);letter-spacing:.04em;white-space:nowrap;gap:6px}
 #autoBtn[disabled]{opacity:.45;cursor:not-allowed}
 #autoBtn .st{color:var(--mute)}
 #autoBtn.on{border-color:var(--ok)}
 #autoBtn.on .st{color:var(--ok)}
-.tvwrap{margin-top:10px;position:relative;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+.tvwrap{margin-top:6px;position:relative;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
 #tv{display:block;width:100%;height:auto;image-rendering:pixelated;background:#04100a}
 .tvwrap::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.28) 0 1px,transparent 1px 3px);pointer-events:none}
-.tvcap{display:flex;justify-content:space-between;font:400 11px var(--mono);color:var(--mute);margin-top:6px}
+.tvcap{display:flex;justify-content:space-between;font:400 10px var(--mono);color:var(--mute);margin-top:4px}
+@media (min-width:821px){
+  #mon{right:16px;top:14px;width:268px;padding:12px 14px 14px}
+  #mon h3{display:flex}
+  .monrow{display:flex}
+  #autoBtn{margin-top:10px;padding:8px 10px;font-size:12px;letter-spacing:.06em}
+  .tvwrap{margin-top:10px}
+  .tvcap{font-size:11px;margin-top:6px}
+}
 </style>
 <aside id="mon" class="panel">
   <h3><span>Port monitor</span><span id="shots">shots 0</span></h3>
@@ -107,9 +127,9 @@ button{font:inherit;color:inherit}
 </aside>
 
 <style>
-#bar{position:absolute;left:0;right:0;bottom:0;padding:10px 16px 12px;display:flex;flex-direction:column;gap:8px;align-items:center;background:linear-gradient(0deg,rgba(12,13,18,.92),rgba(12,13,18,0))}
+#bar{position:absolute;left:0;right:0;bottom:0;padding:8px 10px calc(10px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;align-items:center;background:linear-gradient(0deg,rgba(12,13,18,.92),rgba(12,13,18,0))}
 #picker{display:flex;gap:8px;max-width:100%;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px}
-#picker button{scroll-snap-align:center;min-width:132px;text-align:left;padding:8px 12px;border-radius:9px;border:1px solid var(--line);background:var(--panel);cursor:pointer;display:grid;gap:1px;transition:border-color .15s,transform .15s}
+#picker button{scroll-snap-align:center;min-width:118px;text-align:left;padding:8px 12px;border-radius:9px;border:1px solid var(--line);background:var(--panel);cursor:pointer;display:grid;gap:1px;transition:border-color .15s,transform .15s}
 #picker button:hover{transform:translateY(-2px)}
 #picker button[aria-pressed="true"]{border-color:var(--amber);box-shadow:0 0 0 1px var(--amber) inset}
 #picker small{font:400 10.5px var(--mono);color:var(--mute)}
@@ -122,19 +142,12 @@ button{font:inherit;color:inherit}
 #toast{position:absolute;left:50%;bottom:118px;transform:translateX(-50%);background:#000c;border:1px solid var(--line);padding:6px 12px;border-radius:8px;font:400 12px var(--mono);opacity:0;pointer-events:none;transition:opacity .2s}
 #toast.show{opacity:1}
 #err{position:absolute;inset:0;display:none;place-items:center;text-align:center;padding:30px;font:400 14px var(--mono);color:var(--mute)}
-@media (max-width:820px){
-  #info{width:auto;right:16px;top:58px;padding:10px 12px}
-  #info p,#info #tags{display:none}
-  #info h2{margin:2px 0 0;font-size:17px}
-  #mon{top:auto;bottom:128px;right:10px;width:196px;padding:8px 10px}
-  #mon .tvwrap,#mon .tvcap{display:none}
-  #pad{grid-template-columns:repeat(3,26px);grid-template-rows:repeat(3,26px);gap:3px}
-  #pins{font-size:10.5px}#pins li b{min-width:38px}
-  .brand h1{font-size:16px}.brand p{display:none}
-  .tools .keys{display:none}
-  #picker button{min-width:118px}
+@media (min-width:821px){
+  #bar{padding:10px 16px 12px}
+  #picker button{min-width:132px}
 }
-@media (hover:none){.tools .keys{display:none}}
+.tools .keys{display:none}
+@media (min-width:821px) and (hover:hover){.tools .keys{display:inline}}
 </style>
 <div id="bar">
   <nav id="picker" aria-label="Choose a joystick"></nav>
