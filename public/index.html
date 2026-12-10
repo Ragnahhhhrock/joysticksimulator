@@ -96,9 +96,6 @@ button{font:inherit;color:inherit}
 #autoBtn .st{color:var(--mute)}
 #autoBtn.on{border-color:var(--ok)}
 #autoBtn.on .st{color:var(--ok)}
-.tvtabs{display:flex;gap:4px;margin-top:6px}
-.tvtabs button{flex:1;padding:5px 0;border-radius:6px;border:1px solid var(--line);background:rgba(255,255,255,.04);cursor:pointer;font:500 9.5px var(--mono);letter-spacing:.06em;color:var(--mute)}
-.tvtabs button[aria-pressed="true"]{border-color:var(--amber);color:var(--amber)}
 .crt{margin-top:6px}
 .crt-case{display:flex;gap:5px;padding:6px;border-radius:12px 12px 7px 7px;background:repeating-linear-gradient(90deg,#6b4226 0 2px,#7c4f2c 2px 5px,#5f3a20 5px 6px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),inset 0 2px 3px rgba(255,255,255,.12),0 4px 10px rgba(0,0,0,.5)}
 .crt-bezel{flex:1;min-width:0;padding:5px;border-radius:14px;background:linear-gradient(150deg,#34332f,#0d0d0c);box-shadow:inset 0 2px 5px #000,0 1px 0 rgba(255,255,255,.14)}
@@ -126,9 +123,7 @@ button{font:inherit;color:inherit}
   .crt-side .knob{width:14px;height:14px}
   .crt-side .grille{display:block}
   .tvcap{font-size:11px;margin-top:6px}
-  .tvtabs{margin-top:10px}
-  .tvtabs button{font-size:11px;padding:6px 0}
-}
+    }
 </style>
 <aside id="mon" class="panel">
   <h3><span>Port monitor</span><span id="shots">shots 0</span></h3>
@@ -143,7 +138,6 @@ button{font:inherit;color:inherit}
     </ul>
   </div>
   <button id="autoBtn" type="button"><span>AUTOFIRE</span><span class="st" id="autoSt">OFF</span></button>
-  <div class="tvtabs" role="group" aria-label="Test screen game"><button id="tabInv" type="button" aria-pressed="true">INVADERS</button><button id="tabPac" type="button" aria-pressed="false">MAZE</button></div>
   <div class="crt">
     <div class="crt-case">
       <div class="crt-bezel"><div class="crt-glass"><canvas id="tv" width="240" height="140" aria-label="Test screen"></canvas></div></div>
@@ -180,7 +174,7 @@ button{font:inherit;color:inherit}
 <div id="bar">
   <nav id="picker" aria-label="Choose a joystick"></nav>
   <div class="tools">
-    <span class="keys"><kbd>←↑↓→</kbd> move &nbsp; <kbd>Space</kbd> fire &nbsp; <kbd>F</kbd> autofire &nbsp; <kbd>G</kbd> game &nbsp; <kbd>1</kbd>–<kbd>5</kbd> select</span>
+    <span class="keys"><kbd>←↑↓→</kbd> move &nbsp; <kbd>Space</kbd> fire &nbsp; <kbd>F</kbd> autofire &nbsp; <kbd>1</kbd>–<kbd>5</kbd> select</span>
     <span>Drag the stick or buttons. Drag empty space to orbit.</span>
     <button id="resetBtn" type="button">Reset view</button>
     <button id="muteBtn" type="button" aria-pressed="false">Sound on</button>
@@ -616,16 +610,14 @@ addEventListener('keydown',e=>{
   if(e.repeat)return;
   if(e.code==='KeyF'){toggleAuto();e.preventDefault()}
   else if(e.code==='KeyR'){resetView()}
-  else if(e.code==='KeyG'){setMode(mode==='inv'?'pac':'inv')}
   else if(/^Digit[1-5]$/.test(e.code)){select(+e.code.slice(5)-1)}
 });
 addEventListener('keyup',e=>{const k=KM[e.code];if(k){keys[k]=0;e.preventDefault()}});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=0});
 
-/* ---------- test screen: two tiny games, toggled with tabs or G ---------- */
+/* ---------- test screen: a tiny game ---------- */
 const tv=$('#tv'),tg=tv.getContext('2d'),TW=tv.width,TH=tv.height;
 const BG='#04100a';
-let mode='inv';
 const fire=()=>out.f&&!prevOutF;
 
 /* --- invaders-style shooter --- */
@@ -705,157 +697,11 @@ function ivDraw(){
   if(IV.over){tg.fillStyle='#ece9e1';tg.font='600 12px monospace';tg.textAlign='center';tg.fillText('GAME OVER',TW/2,TH/2);tg.font='10px monospace';tg.fillText('FIRE TO RETRY',TW/2,TH/2+14);tg.textAlign='left'}
 }
 
-/* --- maze chomper --- */
-const MZ_ROWS=["#############################", "#o.....#.............#.....o#", "#.####.#.#####.#####.#.####.#", "#...........................#", "#.####.#.#.#######.#.#.####.#", "#......#.#.........#.#......#", "######.#.#.###.###.#.#.######", "#...........................#", "######.#.#.###.###.#.#.######", "#......#.#.........#.#......#", "#.####.#.#.#######.#.#.####.#", "#...........................#", "#.####.#.#####.#####.#.####.#", "#o.....#.............#.....o#", "#############################"];
-const MW=29,MH=15,T=8,OX=4,OY=14;
-const DIRS={u:[0,-1],d:[0,1],l:[-1,0],r:[1,0]};
-const wall=(c,r)=>c<0||r<0||c>=MW||r>=MH||MZ_ROWS[r][c]==='#';
-const mzCanvas=document.createElement('canvas');mzCanvas.width=TW;mzCanvas.height=TH;
-(function(){
-  const g=mzCanvas.getContext('2d');
-  g.fillStyle='#0a1650';
-  for(let r=0;r<MH;r++)for(let c=0;c<MW;c++)if(wall(c,r))g.fillRect(OX+c*T+1,OY+r*T+1,T-2,T-2);
-  g.fillStyle='#4a6bff';
-  for(let r=0;r<MH;r++)for(let c=0;c<MW;c++)if(wall(c,r)){
-    const x=OX+c*T,y=OY+r*T;
-    if(!wall(c,r-1))g.fillRect(x,y,T,1);
-    if(!wall(c,r+1))g.fillRect(x,y+T-1,T,1);
-    if(!wall(c-1,r))g.fillRect(x,y,1,T);
-    if(!wall(c+1,r))g.fillRect(x+T-1,y,1,T);
-  }
-})();
-const PM={};
-const GH=[{c:'#ff5a5a',s:[13,7]},{c:'#ff9ad5',s:[14,7]},{c:'#5af0ff',s:[15,7]}];
-function pmReset(keepScore){
-  const sc=keepScore?PM.score:0,lv=keepScore?PM.lives:3,lvl=keepScore?PM.level:0;
-  PM.dots=MZ_ROWS.map(r=>r.split(''));
-  PM.left=0;for(const r of PM.dots)for(const ch of r)if(ch==='.'||ch==='o')PM.left++;
-  PM.score=sc;PM.lives=lv;PM.level=lvl;PM.over=0;
-  pmSpawn();
-}
-function pmSpawn(){
-  PM.p={c:14,r:11,nc:14,nr:11,t:0,dir:'l',want:'l',mouth:0,stop:true};
-  PM.g=GH.map((g,i)=>({c:g.s[0],r:g.s[1],nc:g.s[0],nr:g.s[1],t:0,dir:'u',col:g.c,home:g.s,dead:0,wait:i*1.2+.5}));
-  PM.fright=0;PM.dying=0;PM.chain=0;
-}
-const ePos=e=>({x:OX+(e.c+(e.nc-e.c)*e.t)*T+T/2,y:OY+(e.r+(e.nr-e.r)*e.t)*T+T/2});
-function pmStep(dt){
-  const P=PM.p;
-  if(PM.over){PM.over+=dt;if(fire()&&PM.over>.8){PM.over=0;pmReset(false)}return}
-  if(PM.dying){PM.dying+=dt;if(PM.dying>1.2){if(PM.lives<=0)PM.over=.01;else pmSpawn()}return}
-  /* joystick -> wanted direction; prefer a turn when two are held */
-  const held=['u','d','l','r'].filter(k=>out[k]);
-  if(held.length){
-    const horiz=P.dir==='l'||P.dir==='r';
-    P.want=held.find(k=>horiz?(k==='u'||k==='d'):(k==='l'||k==='r'))||held[0];
-    if(held.length>1){const alt=held.find(k=>{const[dx,dy]=DIRS[k];return !wall(P.nc+dx,P.nr+dy)&&k!==P.want});if(wall(P.nc+DIRS[P.want][0],P.nr+DIRS[P.want][1])&&alt)P.want=alt}
-  }
-  const opp={u:'d',d:'u',l:'r',r:'l'};
-  if(P.want===opp[P.dir]&&!P.stop){[P.c,P.nc]=[P.nc,P.c];[P.r,P.nr]=[P.nr,P.r];P.t=1-P.t;P.dir=P.want}
-  const spd=(7+PM.level*.3)*dt;
-  P.stop&&held.length&&tryTurn(P);
-  if(!P.stop){
-    P.t+=spd;P.mouth+=dt*14;
-    while(P.t>=1){
-      P.c=P.nc;P.r=P.nr;P.t-=1;
-      const ch=PM.dots[P.r][P.c];
-      if(ch==='.'||ch==='o'){
-        PM.dots[P.r][P.c]=' ';PM.left--;PM.score+=ch==='o'?50:10;
-        if(ch==='o'){PM.fright=6;PM.chain=0}
-      }
-      if(!tryTurn(P)){P.stop=true;P.t=0;P.nc=P.c;P.nr=P.r;break}
-    }
-  }
-  /* ghosts */
-  PM.fright=Math.max(0,PM.fright-dt);
-  const pp=ePos(P);
-  for(const g of PM.g){
-    if(g.wait>0){g.wait-=dt;continue}
-    const gs=(g.dead?11:PM.fright?4:5.2+PM.level*.2)*dt;
-    g.t+=gs;
-    while(g.t>=1){
-      g.c=g.nc;g.r=g.nr;g.t-=1;
-      if(g.dead&&g.c===g.home[0]&&g.r===g.home[1]){g.dead=0}
-      ghostPick(g);
-    }
-    if(g.nc===g.c&&g.nr===g.r)ghostPick(g);
-    const gp=ePos(g);
-    if(Math.hypot(gp.x-pp.x,gp.y-pp.y)<6&&!g.dead){
-      if(PM.fright){g.dead=1;PM.chain++;PM.score+=100*(1<<Math.min(PM.chain,4))}
-      else{PM.lives--;PM.dying=.01;return}
-    }
-  }
-  if(!PM.left){PM.level++;pmReset(true)}
-}
-function tryTurn(e){
-  const order=[e.want,e.dir];
-  for(const k of order){
-    const[dx,dy]=DIRS[k];
-    if(!wall(e.c+dx,e.r+dy)){e.dir=k;e.nc=e.c+dx;e.nr=e.r+dy;e.stop=false;return true}
-  }
-  return false;
-}
-function ghostPick(g){
-  const opp={u:'d',d:'u',l:'r',r:'l'};
-  let opts=['u','l','d','r'].filter(k=>!wall(g.c+DIRS[k][0],g.r+DIRS[k][1])&&k!==opp[g.dir]);
-  if(!opts.length)opts=['u','l','d','r'].filter(k=>!wall(g.c+DIRS[k][0],g.r+DIRS[k][1]));
-  let pick;
-  const tgt=g.dead?{c:g.home[0],r:g.home[1]}:{c:PM.p.nc,r:PM.p.nr};
-  if(!g.dead&&(PM.fright||Math.random()<.25))pick=opts[Math.floor(Math.random()*opts.length)];
-  else{
-    let best=1e9;
-    for(const k of opts){const d=(g.c+DIRS[k][0]-tgt.c)**2+(g.r+DIRS[k][1]-tgt.r)**2;if(d<best){best=d;pick=k}}
-  }
-  g.dir=pick;g.nc=g.c+DIRS[pick][0];g.nr=g.r+DIRS[pick][1];
-}
-function pmDraw(){
-  tg.fillStyle=BG;tg.fillRect(0,0,TW,TH);
-  tg.drawImage(mzCanvas,0,0);
-  for(let r=0;r<MH;r++)for(let c=0;c<MW;c++){
-    const ch=PM.dots[r][c];
-    if(ch==='.'){tg.fillStyle='#ffe3a8';tg.fillRect(OX+c*T+3,OY+r*T+3,2,2)}
-    else if(ch==='o'&&Math.floor(performance.now()/180)%2){tg.fillStyle='#ffe3a8';tg.fillRect(OX+c*T+1,OY+r*T+1,6,6)}
-  }
-  const P=PM.p,pp=ePos(P);
-  tg.fillStyle='#ffd24a';tg.beginPath();
-  if(PM.dying){
-    const a=Math.min(1,PM.dying/1.1)*Math.PI;
-    tg.moveTo(pp.x,pp.y);tg.arc(pp.x,pp.y,5,-Math.PI/2+a,-Math.PI/2-a+Math.PI*2);
-  }else{
-    const m=(.5+.5*Math.sin(P.mouth))*.7,face={r:0,d:Math.PI/2,l:Math.PI,u:-Math.PI/2}[P.dir];
-    tg.moveTo(pp.x,pp.y);tg.arc(pp.x,pp.y,5,face+m,face-m+Math.PI*2);
-  }
-  tg.closePath();tg.fill();
-  if(!PM.dying){
-    for(const g of PM.g){
-      const p=ePos(g),x=p.x,y=p.y;
-      if(g.dead){}
-      else{
-        const flash=PM.fright&&PM.fright<2&&Math.floor(PM.fright*5)%2;
-        tg.fillStyle=PM.fright?(flash?'#ece9e1':'#3a4cff'):g.col;
-        tg.beginPath();tg.arc(x,y-1,5,Math.PI,0);tg.lineTo(x+5,y+5);
-        tg.lineTo(x+2.5,y+3);tg.lineTo(x,y+5);tg.lineTo(x-2.5,y+3);tg.lineTo(x-5,y+5);tg.closePath();tg.fill();
-      }
-      tg.fillStyle='#fff';tg.fillRect(x-3,y-3,2,3);tg.fillRect(x+1,y-3,2,3);
-      tg.fillStyle='#1a1a60';const o=g.dir==='l'?-1:g.dir==='r'?1:0;tg.fillRect(x-3+(o>0?1:0),y-2,1,1);tg.fillRect(x+1+(o>0?1:0),y-2,1,1);
-    }
-  }
-  tg.fillStyle='#ffd24a';
-  for(let i=0;i<PM.lives-(PM.dying?0:1);i++){tg.beginPath();tg.moveTo(10+i*10,7);tg.arc(10+i*10,7,3.5,.5,Math.PI*2-.5);tg.fill()}
-  if(PM.over){tg.fillStyle='rgba(4,16,10,.75)';tg.fillRect(0,TH/2-18,TW,38);tg.fillStyle='#ece9e1';tg.font='600 12px monospace';tg.textAlign='center';tg.fillText('GAME OVER',TW/2,TH/2-2);tg.font='10px monospace';tg.fillText('FIRE TO RETRY',TW/2,TH/2+12);tg.textAlign='left'}
-}
-
 /* --- shared --- */
-ivReset();pmReset(false);
-const curScore=()=>mode==='inv'?IV.score:PM.score;
-function gameStep(dt){mode==='inv'?ivStep(dt):pmStep(dt)}
-function gameDraw(){mode==='inv'?ivDraw():pmDraw()}
-const tabs={inv:$('#tabInv'),pac:$('#tabPac')};
-function setMode(m){
-  mode=m;hudKey='';
-  for(const k in tabs)tabs[k].setAttribute('aria-pressed',String(k===m));
-}
-for(const k in tabs)tabs[k].addEventListener('click',e=>{setMode(k);e.currentTarget.blur()});
+ivReset();
+const curScore=()=>IV.score;
+function gameStep(dt){ivStep(dt)}
+function gameDraw(){ivDraw()}
 
 /* ---------- HUD ---------- */
 const padCells=[...document.querySelectorAll('#pad div')],pinEls={};
