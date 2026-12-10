@@ -92,7 +92,7 @@ button{font:inherit;color:inherit}
 #pins li.fire.on i{background:var(--fire);box-shadow:0 0 8px var(--fire)}
 #pins li.on{color:var(--ink)}
 #autoBtn{margin-top:6px;width:100%;display:flex;justify-content:space-between;align-items:center;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.04);cursor:pointer;font:500 10px var(--mono);letter-spacing:.04em;white-space:nowrap;gap:6px}
-#autoBtn[disabled]{opacity:.45;cursor:not-allowed}
+#autoBtn[hidden]{display:none}
 #autoBtn .st{color:var(--mute)}
 #autoBtn.on{border-color:var(--ok)}
 #autoBtn.on .st{color:var(--ok)}
@@ -530,17 +530,17 @@ function select(i){
   $('#tags').innerHTML=cur.spec.tags.map(t=>`<li class="${/Autofire switch/.test(t)?'hot':''}">${t}</li>`).join('');
   [...picker.children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
   picker.children[i].scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'});
-  $('#autoBtn').disabled=!cur.auto;
+  $('#autoBtn').hidden=!cur.auto;
   updateAutoUI();
 }
 function updateAutoUI(){
   const b=$('#autoBtn');b.classList.toggle('on',autoOn);
-  $('#autoSt').textContent=cur&&cur.auto?(autoOn?'ON · 10/s':'OFF'):'NOT FITTED';
+  $('#autoSt').textContent=autoOn?'ON · 10/s':'OFF';
 }
 let toastT=0;
 function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),1700)}
 function toggleAuto(){
-  if(!cur.auto){toast('The '+cur.spec.name+' has no autofire');return}
+  if(!cur.auto)return;
   autoOn=!autoOn;click(1500,.3,.05);updateAutoUI();
 }
 $('#autoBtn').addEventListener('click',e=>{unlock();toggleAuto();e.currentTarget.blur()});
