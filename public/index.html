@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Classic Joysticks 3D | Joystick Simulator</title>
 <meta name="description" content="An interactive 3D simulator of five classic 1980s home-computer joysticks, including the Atari CX40 and the QuickShot II. Drag the stick, press fire, switch on autofire.">
 <link rel="canonical" href="https://joystick.malgordon.com/">
@@ -25,6 +25,13 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
+/* no long-press menus, text selection, callouts or tap-zoom: they interrupt play */
+html,body,*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+html,body{touch-action:manipulation;overscroll-behavior:none}
+canvas{touch-action:none}
+img{-webkit-user-drag:none;pointer-events:none}
+</style>
+<style>
 /* Layout: full-bleed 3D stage, floating instrument panels, picker bar along the bottom. Single dark theme by choice. */
 :root{
   --bg:#0c0d12; --panel:rgba(18,20,28,.8); --line:rgba(255,255,255,.1);
@@ -38,6 +45,11 @@ button{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--amber);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<script>
+/* block long-press context menus, iOS pinch/double-tap zoom gestures and image drag */
+['contextmenu','selectstart','dragstart','gesturestart','gesturechange','gestureend'].forEach(t=>addEventListener(t,e=>e.preventDefault(),{passive:false,capture:true}));
+addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false,capture:true});
+</script>
 </head>
 <body>
 <div id="app">
